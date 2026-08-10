@@ -1,6 +1,16 @@
 import express from "express";
+
 import protectRoute from "../middleware/userAuth.middleware.js";
 import upload from "../middleware/upload.middleware.js";
+import validate from "../middleware/validation.middleware.js";
+
+import {
+  createPostValidator,
+  updatePostValidator,
+} from "../validators/post.validator.js";
+
+import { postIdValidator } from "../validators/id.validator.js";
+
 import {
   createPost,
   getAllPosts,
@@ -12,17 +22,57 @@ import {
   getSavedPosts,
   searchPosts,
   getTrendingPosts,
+  getFeedPosts,
 } from "../controllers/post.controller.js";
 
 const router = express.Router();
-router.post("/create", protectRoute, upload.array("images", 5), createPost);
+
+router.post(
+  "/create",
+  protectRoute,
+  upload.array("images", 5),
+  createPostValidator,
+  validate,
+  createPost,
+);
+
 router.get("/", getAllPosts);
+
+router.get("/feed", protectRoute, getFeedPosts);
+
 router.get("/saved", protectRoute, getSavedPosts);
+
 router.get("/search", searchPosts);
+
 router.get("/trending", getTrendingPosts);
-router.get("/:id", getPostById);
-router.put("/:id", protectRoute, updatePost);
-router.delete("/:id", protectRoute, deletePost);
-router.put("/:id/like", protectRoute, toggleLikePost);
-router.put("/:id/save", protectRoute, toggleSavePost);
+
+router.get("/:id", postIdValidator, validate, getPostById);
+
+router.put(
+  "/:id",
+  protectRoute,
+  postIdValidator,
+  updatePostValidator,
+  validate,
+  updatePost,
+);
+
+router.delete("/:id", protectRoute, postIdValidator, validate, deletePost);
+
+router.put(
+  "/:id/like",
+  protectRoute,
+  postIdValidator,
+  validate,
+  toggleLikePost,
+);
+
+router.put(
+  "/:id/save",
+  protectRoute,
+  postIdValidator,
+  validate,
+  toggleSavePost,
+);
+
 export default router;

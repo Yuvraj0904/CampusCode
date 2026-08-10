@@ -12,7 +12,7 @@ import adminRoutes from "./routes/admin.route.js";
 import commentRoutes from "./routes/comments.route.js";
 import notificationRoutes from "./routes/notification.route.js";
 import leaderboardRoutes from "./routes/leaderboard.route.js";
-
+import { errorHandler } from "./middleware/error.middleware.js";
 
 const app = express();
 app.use(helmet());
@@ -46,4 +46,5 @@ app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/admin", adminRoutes);
+app.use(errorHandler);
 export default app;

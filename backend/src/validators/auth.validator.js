@@ -17,11 +17,14 @@ export const registerValidator = [
     .matches(/^[a-zA-Z0-9_]+$/)
     .withMessage("Username can contain only letters, numbers and underscores."),
 
-  body("email")
-    .trim()
-    .isEmail()
-    .withMessage("Please provide a valid email.")
-    .normalizeEmail(),
+ body("email")
+  .trim()
+  .notEmpty()
+  .withMessage("Email is required.")
+  .bail()
+  .isEmail()
+  .withMessage("Please provide a valid email.")
+  .normalizeEmail(),
 
   body("password")
     .isLength({ min: 8 })
@@ -36,4 +39,18 @@ export const loginValidator = [
     .normalizeEmail(),
 
   body("password").notEmpty().withMessage("Password is required."),
+];
+
+export const forgotPasswordValidator = [
+  body("email")
+    .trim()
+    .isEmail()
+    .withMessage("Please provide a valid email.")
+    .normalizeEmail(),
+];
+
+export const resetPasswordValidator = [
+  body("password")
+    .isLength({ min: 8 })
+    .withMessage("Password must be at least 8 characters."),
 ];
