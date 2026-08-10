@@ -1,4 +1,8 @@
+import mongoose from "mongoose";
 import Post from "../models/post.model.js";
+import Comment from "../models/comment.model.js";
+import Notification from "../models/notification.model.js";
+import PointHistory from "../models/pointHistory.model.js";
 import cloudinary from "../config/cloudinary.js";
 import streamifier from "streamifier";
 import createNotification from "../utils/createNotification.js";
@@ -91,14 +95,14 @@ export const getAllPosts = async (req, res) => {
 
     const hasNextPage = page < totalPages;
     const hasPreviousPage = page > 1;
-  const posts = await Post.find()
-    .populate("author", "name username avatar")
-    .sort({
-      isPinned: -1,
-      createdAt: -1,
-    })
-    .skip(skip)
-    .limit(limit);
+    const posts = await Post.find()
+      .populate("author", "name username avatar")
+      .sort({
+        isPinned: -1,
+        createdAt: -1,
+      })
+      .skip(skip)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
@@ -202,28 +206,83 @@ export const updatePost = async (req, res) => {
 };
 
 export const deletePost = async (req, res) => {
+  const session = await mongoose.startSession();
+
   try {
     const post = await Post.findById(req.params.id);
+
     if (!post) {
       return res.status(404).json({
         success: false,
         message: "Post not found.",
       });
     }
+
     if (post.author.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
         message: "You are not authorized to delete this post.",
       });
     }
-    // Delete all images from Cloudinary
+
+    await session.withTransaction(async () => {
+      // Find comments belonging to this post
+      const comments = await Comment.find({
+        post: post._id,
+      }).session(session);
+
+      const commentIds = comments.map((comment) => comment._id);
+
+      // Delete notifications related to this post
+      // and its comments
+      await Notification.deleteMany(
+        {
+          $or: [{ post: post._id }, { comment: { $in: commentIds } }],
+        },
+        { session },
+      );
+
+      // Delete point history related to this post
+      // and its comments
+      await PointHistory.deleteMany(
+        {
+          $or: [
+            {
+              referenceId: post._id,
+              referenceModel: "Post",
+            },
+            {
+              referenceId: { $in: commentIds },
+              referenceModel: "Comment",
+            },
+          ],
+        },
+        { session },
+      );
+
+      // Delete comments
+      await Comment.deleteMany(
+        {
+          post: post._id,
+        },
+        { session },
+      );
+
+      // Delete the post
+      await Post.deleteOne(
+        {
+          _id: post._id,
+        },
+        { session },
+      );
+    });
+
+    // Cloudinary is outside MongoDB transaction
     for (const image of post.images) {
       if (image.public_id) {
         await cloudinary.uploader.destroy(image.public_id);
       }
     }
-    // Delete post from MongoDB
-    await Post.findByIdAndDelete(post._id);
 
     return res.status(200).json({
       success: true,
@@ -234,6 +293,8 @@ export const deletePost = async (req, res) => {
       success: false,
       message: error.message,
     });
+  } finally {
+    await session.endSession();
   }
 };
 

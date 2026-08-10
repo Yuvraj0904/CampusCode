@@ -1,6 +1,8 @@
 import Comment from "../models/comment.model.js";
 import Post from "../models/post.model.js";
 import createNotification from "../utils/createNotification.js";
+import updatePoints from "../utils/updatePoints.js";
+import { POINTS } from "../constants/points.js";
 export const createComment = async (req, res) => {
   try {
     const { content } = req.body;
