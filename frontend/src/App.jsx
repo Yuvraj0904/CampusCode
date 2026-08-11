@@ -1,48 +1,153 @@
-import React from "react";
-import { Code2, Sparkles, CheckCircle2 } from "lucide-react";
+import React, { useState } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 
-function App() {
+import Sidebar from "./components/common/Sidebar";
+import Header from "./components/common/Header";
+import RightSidebar from "./components/common/RightSidebar";
+
+const PlaceholderPage = ({ title }) => {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6">
-      <div className="max-w-md w-full bg-slate-900/60 border border-slate-800 backdrop-blur-xl rounded-2xl p-8 shadow-2xl text-center space-y-6">
-        <div className="inline-flex items-center justify-center p-4 bg-indigo-500/10 rounded-2xl text-indigo-400 ring-1 ring-indigo-500/20">
-          <Code2 className="w-12 h-12" />
-        </div>
-        
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">
-            CampusCode <Sparkles className="w-5 h-5 text-amber-400" />
-          </h1>
-          <p className="text-sm text-slate-400 mt-2 font-medium">
-            Frontend Foundation Environment Ready
-          </p>
-        </div>
+    <div className="flex min-h-[70vh] items-center justify-center">
+      <div className="text-center">
+        <h1 className="font-headline text-3xl font-bold text-on-surface">
+          {title}
+        </h1>
 
-        <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 text-left space-y-2.5 text-xs font-mono text-slate-300">
-          <div className="flex items-center gap-2 text-emerald-400">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Vite + React (JavaScript)</span>
-          </div>
-          <div className="flex items-center gap-2 text-emerald-400">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Tailwind CSS v4 Configuration</span>
-          </div>
-          <div className="flex items-center gap-2 text-emerald-400">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Axios (withCredentials: true)</span>
-          </div>
-          <div className="flex items-center gap-2 text-emerald-400">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Socket.IO Client & Context</span>
-          </div>
-        </div>
-
-        <p className="text-xs text-slate-500">
-          Ready for CampusCode component & page architecture implementation.
+        <p className="mt-2 text-sm text-on-surface-variant">
+          This page will be implemented next.
         </p>
       </div>
     </div>
   );
-}
+};
 
-export default App;
+const AppShell = () => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleCreatePost = () => {
+    // Create Post modal/page will be connected later.
+    console.log("Create Post clicked");
+  };
+
+  return (
+    <div className="min-h-screen bg-background text-on-surface">
+      {/* Desktop Sidebar */}
+      <Sidebar
+        onCreatePostClick={handleCreatePost}
+        className="hidden lg:flex"
+      />
+
+      {/* Mobile Sidebar */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          <Sidebar
+            onCreatePostClick={handleCreatePost}
+            className="flex lg:hidden"
+          />
+        </>
+      )}
+
+      {/* Main Application Area */}
+      <div className="min-h-screen lg:pl-60 xl:pr-75">
+        <Header
+          onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
+          isMobileMenuOpen={mobileMenuOpen}
+          onCreatePostClick={handleCreatePost}
+        />
+
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <Routes>
+            {/* Public */}
+            <Route path="/" element={<PlaceholderPage title="CampusCode" />} />
+
+            <Route path="/login" element={<PlaceholderPage title="Login" />} />
+
+            <Route
+              path="/register"
+              element={<PlaceholderPage title="Register" />}
+            />
+
+            <Route
+              path="/forgot-password"
+              element={<PlaceholderPage title="Forgot Password" />}
+            />
+
+            <Route
+              path="/reset-password/:token"
+              element={<PlaceholderPage title="Reset Password" />}
+            />
+
+            <Route
+              path="/verify-email/:token"
+              element={<PlaceholderPage title="Verify Email" />}
+            />
+
+            {/* Authenticated */}
+            <Route
+              path="/feed"
+              element={<PlaceholderPage title="Home Feed" />}
+            />
+
+            <Route
+              path="/explore"
+              element={<PlaceholderPage title="Explore" />}
+            />
+
+            <Route
+              path="/posts/:id"
+              element={<PlaceholderPage title="Post Details" />}
+            />
+
+            <Route
+              path="/create-post"
+              element={<PlaceholderPage title="Create Post" />}
+            />
+
+            <Route
+              path="/profile/:username"
+              element={<PlaceholderPage title="Profile" />}
+            />
+
+            <Route
+              path="/settings"
+              element={<PlaceholderPage title="Settings" />}
+            />
+
+            <Route
+              path="/notifications"
+              element={<PlaceholderPage title="Notifications" />}
+            />
+
+            <Route
+              path="/leaderboard"
+              element={<PlaceholderPage title="Leaderboard" />}
+            />
+
+            <Route
+              path="/saved"
+              element={<PlaceholderPage title="Saved Posts" />}
+            />
+
+            {/* Admin */}
+            <Route
+              path="/admin/dashboard"
+              element={<PlaceholderPage title="Admin Dashboard" />}
+            />
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/feed" replace />} />
+          </Routes>
+        </main>
+      </div>
+
+      {/* Desktop Right Sidebar */}
+      <RightSidebar />
+    </div>
+  );
+};
+export default AppShell;
