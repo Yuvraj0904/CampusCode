@@ -5,6 +5,12 @@ import Sidebar from "./components/common/Sidebar";
 import Header from "./components/common/Header";
 import RightSidebar from "./components/common/RightSidebar";
 
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+
+import ProtectedRoute from "./routes/ProtectedRoute";
+import AdminRoute from "./routes/AdminRoute";
+
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -25,7 +31,6 @@ const AppShell = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleCreatePost = () => {
-    // Create Post modal/page will be connected later.
     console.log("Create Post clicked");
   };
 
@@ -53,7 +58,7 @@ const AppShell = () => {
       )}
 
       {/* Main Application Area */}
-      <div className="min-h-screen lg:pl-60 xl:pr-75">
+      <div className="min-h-screen lg:pl-[240px] xl:pr-[300px]">
         <Header
           onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
           isMobileMenuOpen={mobileMenuOpen}
@@ -62,92 +67,113 @@ const AppShell = () => {
 
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Routes>
-            {/* Public */}
-            <Route path="/" element={<PlaceholderPage title="CampusCode" />} />
-
-            <Route path="/login" element={<PlaceholderPage title="Login" />} />
-
-            <Route
-              path="/register"
-              element={<PlaceholderPage title="Register" />}
-            />
-
-            <Route
-              path="/forgot-password"
-              element={<PlaceholderPage title="Forgot Password" />}
-            />
-
-            <Route
-              path="/reset-password/:token"
-              element={<PlaceholderPage title="Reset Password" />}
-            />
-
-            <Route
-              path="/verify-email/:token"
-              element={<PlaceholderPage title="Verify Email" />}
-            />
-
-            {/* Authenticated */}
+            {/* Feed */}
             <Route
               path="/feed"
               element={<PlaceholderPage title="Home Feed" />}
             />
 
+            {/* Explore */}
             <Route
               path="/explore"
               element={<PlaceholderPage title="Explore" />}
             />
 
+            {/* Post */}
             <Route
               path="/posts/:id"
               element={<PlaceholderPage title="Post Details" />}
             />
 
+            {/* Create Post */}
             <Route
               path="/create-post"
               element={<PlaceholderPage title="Create Post" />}
             />
 
+            {/* Profile */}
             <Route
               path="/profile/:username"
               element={<PlaceholderPage title="Profile" />}
             />
 
+            {/* Settings */}
             <Route
               path="/settings"
               element={<PlaceholderPage title="Settings" />}
             />
 
+            {/* Notifications */}
             <Route
               path="/notifications"
               element={<PlaceholderPage title="Notifications" />}
             />
 
+            {/* Leaderboard */}
             <Route
               path="/leaderboard"
               element={<PlaceholderPage title="Leaderboard" />}
             />
 
+            {/* Saved */}
             <Route
               path="/saved"
               element={<PlaceholderPage title="Saved Posts" />}
             />
-
-            {/* Admin */}
-            <Route
-              path="/admin/dashboard"
-              element={<PlaceholderPage title="Admin Dashboard" />}
-            />
-
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/feed" replace />} />
           </Routes>
         </main>
       </div>
 
-      {/* Desktop Right Sidebar */}
+      {/* Right Sidebar */}
       <RightSidebar />
     </div>
   );
 };
-export default AppShell;
+
+const App = () => {
+  return (
+    <Routes>
+      {/* ================= PUBLIC ================= */}
+
+      <Route path="/login" element={<Login />} />
+
+      <Route path="/register" element={<Register />} />
+
+      <Route
+        path="/forgot-password"
+        element={<PlaceholderPage title="Forgot Password" />}
+      />
+
+      <Route
+        path="/reset-password/:token"
+        element={<PlaceholderPage title="Reset Password" />}
+      />
+
+      <Route
+        path="/verify-email/:token"
+        element={<PlaceholderPage title="Verify Email" />}
+      />
+
+      {/* ================= PROTECTED ================= */}
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/*" element={<AppShell />} />
+      </Route>
+
+      {/* ================= ADMIN ================= */}
+
+      <Route element={<AdminRoute />}>
+        <Route
+          path="/admin/dashboard"
+          element={<PlaceholderPage title="Admin Dashboard" />}
+        />
+      </Route>
+
+      {/* ================= FALLBACK ================= */}
+
+      <Route path="*" element={<Navigate to="/feed" replace />} />
+    </Routes>
+  );
+};
+
+export default App;
