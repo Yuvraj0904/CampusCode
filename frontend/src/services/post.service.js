@@ -1,0 +1,34 @@
+import api from "./api";
+
+export const getFeedPosts = async () => {
+  const response = await api.get("/posts/feed");
+  return response.data;
+};
+
+export const getAllPosts = async (params = {}) => {
+  const response = await api.get("/posts", {
+    params,
+  });
+
+  return response.data;
+};
+
+export const getPostById = async (id) => {
+  const response = await api.get(`/posts/${id}`);
+  return response.data;
+};
+
+export const likePost = async (id) => {
+  const response = await api.put(`/posts/${id}/like`);
+  return response.data;
+};
+
+export const savePost = async (id) => {
+  const response = await api.put(`/posts/${id}/save`);
+  return response.data;
+};
+
+export const getSavedPosts = async () => {
+  const response = await api.get("/posts/saved");
+  return response.data;
+};

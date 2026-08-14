@@ -4,11 +4,7 @@ import protectRoute from "../middleware/userAuth.middleware.js";
 import upload from "../middleware/upload.middleware.js";
 import validate from "../middleware/validation.middleware.js";
 
-import {
-  createPostValidator,
-  updatePostValidator,
-} from "../validators/post.validator.js";
-
+import { updatePostValidator } from "../validators/post.validator.js";
 import { postIdValidator } from "../validators/id.validator.js";
 
 import {
@@ -27,14 +23,7 @@ import {
 
 const router = express.Router();
 
-router.post(
-  "/create",
-  protectRoute,
-  upload.array("images", 5),
-  createPostValidator,
-  validate,
-  createPost,
-);
+router.post("/create", protectRoute, upload.array("images", 5), createPost);
 
 router.get("/", getAllPosts);
 

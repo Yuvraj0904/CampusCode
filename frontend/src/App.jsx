@@ -1,16 +1,15 @@
 import React, { useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-
+import { useNavigate } from "react-router-dom";
+import CreatePost from "./pages/CreatePost";
 import Sidebar from "./components/common/Sidebar";
 import Header from "./components/common/Header";
 import RightSidebar from "./components/common/RightSidebar";
-
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-
 import ProtectedRoute from "./routes/ProtectedRoute";
+import Feed from "./pages/Feed";
 import AdminRoute from "./routes/AdminRoute";
-
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -29,9 +28,9 @@ const PlaceholderPage = ({ title }) => {
 
 const AppShell = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  const navigate = useNavigate();
   const handleCreatePost = () => {
-    console.log("Create Post clicked");
+    navigate("/create-post");
   };
 
   return (
@@ -68,10 +67,7 @@ const AppShell = () => {
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Routes>
             {/* Feed */}
-            <Route
-              path="/feed"
-              element={<PlaceholderPage title="Home Feed" />}
-            />
+            <Route path="/feed" element={<Feed />} />
 
             {/* Explore */}
             <Route
@@ -86,10 +82,7 @@ const AppShell = () => {
             />
 
             {/* Create Post */}
-            <Route
-              path="/create-post"
-              element={<PlaceholderPage title="Create Post" />}
-            />
+            <Route path="/create-post" element={<CreatePost />} />
 
             {/* Profile */}
             <Route

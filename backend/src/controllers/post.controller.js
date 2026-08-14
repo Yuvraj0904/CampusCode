@@ -455,55 +455,49 @@ export const getTrendingPosts = asyncHandler(async (req, res) => {
   });
 });
 export const getFeedPosts = asyncHandler(async (req, res) => {
-  const page = Math.max(1, parseInt(req.query.page) || 1);
-  const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 10));
+ const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
 
-  const user = await User.findById(req.user._id).select("following");
+  const user = await User.findById(req.user._id).select("following savedPosts");
 
-  const followingIds = user.following || [];
+  const followingIds = user?.following || [];
 
-  // 50% posts from followed users
-  const followingLimit = Math.ceil(limit / 2);
+  // Include the logged-in user + followed users
+  const priorityAuthors = [req.user._id, ...followingIds];
 
-  // 50% random discovery posts
-  const discoveryLimit = limit - followingLimit;
+  // Count all posts
+  const totalPosts = await Post.countDocuments();
 
-  const followedPosts = await Post.find({
-    author: { $in: followingIds },
-  })
+  // Calculate total pages
+  const totalPages = Math.max(1, Math.ceil(totalPosts / limit));
+
+  // Pick a random page every time the feed is requested
+  const page = Math.floor(Math.random() * totalPages) + 1;
+
+  const skip = (page - 1) * limit;
+
+  const posts = await Post.find({})
     .populate("author", "name username avatar")
     .sort({ createdAt: -1 })
-    .skip((page - 1) * followingLimit)
-    .limit(followingLimit);
+    .skip(skip)
+    .limit(limit);
 
-  const excludedAuthors = [req.user._id, ...followingIds];
+    const savedPostIds = new Set(
+      (user?.savedPosts || []).map((id) => id.toString()),
+    );
 
-  const randomPosts = await Post.aggregate([
-    {
-      $match: {
-        author: {
-          $nin: excludedAuthors,
-        },
-      },
-    },
-    {
-      $sample: {
-        size: discoveryLimit,
-      },
-    },
-  ]);
+    const postsWithSaveStatus = posts.map((post) => {
+      const postObject = post.toObject();
 
-  await Post.populate(randomPosts, {
-    path: "author",
-    select: "name username avatar",
-  });
+      postObject.isSaved = savedPostIds.has(post._id.toString());
 
-  const posts = [...followedPosts, ...randomPosts];
-
+      return postObject;
+    });
   return res.status(200).json({
     success: true,
     currentPage: page,
+    totalPages,
     limit,
-    posts,
+    totalPosts,
+    posts: postsWithSaveStatus,
   });
 });
