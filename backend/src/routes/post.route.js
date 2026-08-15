@@ -35,7 +35,7 @@ router.get("/search", searchPosts);
 
 router.get("/trending", getTrendingPosts);
 
-router.get("/:id", postIdValidator, validate, getPostById);
+router.get("/:id", protectRoute, postIdValidator, validate, getPostById);
 
 router.put(
   "/:id",

@@ -129,9 +129,18 @@ export const getPostById = asyncHandler(async (req, res) => {
   post.views += 1;
   await post.save();
 
+  const user = await User.findById(req.user._id).select("savedPosts");
+
+  const isSaved = user.savedPosts.some(
+    (id) => id.toString() === post._id.toString(),
+  );
+
+  const postObject = post.toObject();
+  postObject.isSaved = isSaved;
+
   return res.status(200).json({
     success: true,
-    post,
+    post: postObject,
   });
 });
 

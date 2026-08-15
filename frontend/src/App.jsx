@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Feed from "./pages/Feed";
+import PostDetail from "./pages/PostDetail";
 import AdminRoute from "./routes/AdminRoute";
 const PlaceholderPage = ({ title }) => {
   return (
@@ -76,10 +77,7 @@ const AppShell = () => {
             />
 
             {/* Post */}
-            <Route
-              path="/posts/:id"
-              element={<PlaceholderPage title="Post Details" />}
-            />
+            <Route path="/posts/:id" element={<PostDetail />} />
 
             {/* Create Post */}
             <Route path="/create-post" element={<CreatePost />} />
