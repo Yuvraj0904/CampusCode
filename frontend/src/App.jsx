@@ -11,6 +11,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import Feed from "./pages/Feed";
 import PostDetail from "./pages/PostDetail";
 import AdminRoute from "./routes/AdminRoute";
+import Notifications from "./pages/Notifications";
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -97,7 +98,7 @@ const AppShell = () => {
             {/* Notifications */}
             <Route
               path="/notifications"
-              element={<PlaceholderPage title="Notifications" />}
+              element={<Notifications />}
             />
 
             {/* Leaderboard */}

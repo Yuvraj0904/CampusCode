@@ -5,6 +5,7 @@ import SearchBar from "./SearchBar";
 import Avatar from "./Avatar";
 import Dropdown, { DropdownItem } from "./Dropdown";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../context/NotificationContext";
 import api from "../../services/api";
 import {
   Bell,
@@ -19,6 +20,7 @@ import {
 
 const Header = ({ onToggleMobileMenu, isMobileMenuOpen, onCreatePostClick }) => {
   const { user, setUser } = useAuth();
+  const { unreadCount } = useNotifications();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -75,7 +77,11 @@ const Header = ({ onToggleMobileMenu, isMobileMenuOpen, onCreatePostClick }) => 
             className="relative p-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full transition-colors"
           >
             <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-500 rounded-full ring-2 ring-background" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-indigo-500 text-white text-[10px] font-bold px-1 ring-2 ring-background">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
           </Link>
 
           {/* User Menu Dropdown */}

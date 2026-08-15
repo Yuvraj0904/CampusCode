@@ -13,14 +13,24 @@ export const initializeSocket = (httpServer) => {
 
   io.use((socket, next) => {
     try {
-      const token = socket.handshake.auth?.token;
+      // The HTTP auth middleware reads the JWT from the `token` cookie.
+      // The frontend sends cookies via withCredentials:true on the socket connection.
+      // Parse the cookie header manually (no extra dependency needed).
+      const cookieHeader = socket.handshake.headers.cookie || "";
+      const cookies = Object.fromEntries(
+        cookieHeader.split(";").map((c) => {
+          const [k, ...v] = c.trim().split("=");
+          return [k, decodeURIComponent(v.join("="))];
+        })
+      );
+      const token = cookies.token;
 
       if (!token) {
         return next(new Error("Authentication required."));
       }
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-socket.userId = decoded.userId;
+      socket.userId = decoded.userId;
 
       next();
     } catch (error) {
