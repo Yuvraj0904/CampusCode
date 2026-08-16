@@ -62,7 +62,10 @@ export const getUserProfile = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({ username }).select(
     "-password -verifyToken -verifyTokenExpires -resetPasswordToken -resetPasswordExpires",
-  );
+  )
+    .populate("followers", "name username avatar")
+    .populate("following", "name username avatar")
+    .populate("badges", "name description icon");
 
   if (!user) {
     return res.status(404).json({

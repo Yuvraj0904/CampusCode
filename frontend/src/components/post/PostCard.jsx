@@ -10,6 +10,7 @@ import {
   Github,
   Youtube,
   CheckCircle2,
+  Eye,
 } from "lucide-react";
 
 import Avatar from "../common/Avatar";
@@ -253,6 +254,11 @@ const PostCard = ({ post, onPostUpdated }) => {
           <MessageCircle className="h-4 w-4" />
           {post.commentsCount || 0}
         </Link>
+
+        <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-on-surface-variant">
+          <Eye className="h-4 w-4" />
+          {post.views || 0}
+        </div>
 
         <button
           type="button"

@@ -19,6 +19,7 @@ import {
   searchPosts,
   getTrendingPosts,
   getFeedPosts,
+  getUserPosts,
 } from "../controllers/post.controller.js";
 
 const router = express.Router();
@@ -34,6 +35,8 @@ router.get("/saved", protectRoute, getSavedPosts);
 router.get("/search", searchPosts);
 
 router.get("/trending", getTrendingPosts);
+
+router.get("/user/:username", protectRoute, getUserPosts);
 
 router.get("/:id", protectRoute, postIdValidator, validate, getPostById);
 

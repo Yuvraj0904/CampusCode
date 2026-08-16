@@ -18,13 +18,13 @@ const app = express();
 app.use(helmet());
 app.use(compression());
 app.use(mongoSanitize());
-app.use(apiLimiter);
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
     credentials: true,
   }),
 );
+app.use(apiLimiter);
 app.use(express.json({ limit: "15kb" }));
 app.use(
   express.urlencoded({

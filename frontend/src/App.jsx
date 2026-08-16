@@ -12,6 +12,8 @@ import Feed from "./pages/Feed";
 import PostDetail from "./pages/PostDetail";
 import AdminRoute from "./routes/AdminRoute";
 import Notifications from "./pages/Notifications";
+import Profile from "./pages/Profile";
+import EditProfile from "./pages/EditProfile";
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -86,7 +88,12 @@ const AppShell = () => {
             {/* Profile */}
             <Route
               path="/profile/:username"
-              element={<PlaceholderPage title="Profile" />}
+              element={<Profile />}
+            />
+
+            <Route
+              path="/profile/:username/edit"
+              element={<EditProfile />}
             />
 
             {/* Settings */}

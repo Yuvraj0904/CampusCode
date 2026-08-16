@@ -463,9 +463,45 @@ export const getTrendingPosts = asyncHandler(async (req, res) => {
     posts,
   });
 });
+
+export const getUserPosts = asyncHandler(async (req, res) => {
+  const { username } = req.params;
+
+  const user = await User.findOne({ username }).select("_id");
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: "User not found.",
+    });
+  }
+
+  const posts = await Post.find({ author: user._id })
+    .populate("author", "name username avatar")
+    .sort({ createdAt: -1 });
+
+  const currentUser = await User.findById(req.user._id).select("savedPosts");
+  const savedPostIds = new Set(
+    (currentUser?.savedPosts || []).map((id) => id.toString()),
+  );
+
+  const postsWithSaveStatus = posts.map((post) => {
+    const postObject = post.toObject();
+    postObject.isSaved = savedPostIds.has(post._id.toString());
+    return postObject;
+  });
+
+  return res.status(200).json({
+    success: true,
+    count: postsWithSaveStatus.length,
+    posts: postsWithSaveStatus,
+  });
+});
+
 export const getFeedPosts = asyncHandler(async (req, res) => {
  const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
 
+ 
   const user = await User.findById(req.user._id).select("following savedPosts");
 
   const followingIds = user?.following || [];

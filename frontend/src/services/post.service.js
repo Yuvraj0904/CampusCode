@@ -32,3 +32,8 @@ export const getSavedPosts = async () => {
   const response = await api.get("/posts/saved");
   return response.data;
 };
+
+export const getUserPosts = async (username) => {
+  const response = await api.get(`/posts/user/${username}`);
+  return response.data;
+};

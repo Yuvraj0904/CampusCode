@@ -16,7 +16,11 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
       }
     } catch (error) {
-      setUser(null);
+      const status = error.response?.status;
+
+      if (status === 401 || status === 403) {
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
