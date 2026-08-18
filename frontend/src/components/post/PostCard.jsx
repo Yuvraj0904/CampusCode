@@ -18,14 +18,13 @@ import Badge from "../common/Badge";
 import { likePost, savePost } from "../../services/post.service";
 
 const PostCard = ({ post, onPostUpdated }) => {
-    const { user } = useAuth();
- const [liked, setLiked] = useState(
-   post.likes?.some((like) => {
-     const likeId = typeof like === "object" ? like._id : like;
-
-     return likeId?.toString() === user?._id?.toString();
-   }) || false,
- );
+  const { user } = useAuth();
+  const [liked, setLiked] = useState(
+    post.likes?.some((like) => {
+      const likeId = typeof like === "object" ? like._id : like;
+      return likeId?.toString() === user?._id?.toString();
+    }) || false,
+  );
   const [saved, setSaved] = useState(post.isSaved || false);
 
   const [likesCount, setLikesCount] = useState(post.likes?.length || 0);
@@ -46,6 +45,9 @@ const PostCard = ({ post, onPostUpdated }) => {
       if (response.success) {
         setLiked((prev) => !prev);
         setLikesCount(response.likes);
+        if (onPostUpdated) {
+          onPostUpdated(post._id, { isLiked: !liked, likes: response.likes });
+        }
       }
     } catch (error) {
       console.error("Like post error:", error);
@@ -63,7 +65,11 @@ const PostCard = ({ post, onPostUpdated }) => {
       const response = await savePost(post._id);
 
       if (response.success) {
-        setSaved((prev) => !prev);
+        const nextSaved = !saved;
+        setSaved(nextSaved);
+        if (onPostUpdated) {
+          onPostUpdated(post._id, { isSaved: nextSaved });
+        }
       }
     } catch (error) {
       console.error("Save post error:", error);

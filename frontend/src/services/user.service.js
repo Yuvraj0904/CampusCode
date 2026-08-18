@@ -15,9 +15,10 @@ export const updateProfile = async (data) => {
   return response.data;
 };
 
-export const searchUsers = async (query) => {
+export const searchUsers = async (query, config = {}) => {
   const response = await api.get("/users/search/users", {
     params: { query },
+    ...config,
   });
   return response.data;
 };

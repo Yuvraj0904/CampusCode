@@ -15,6 +15,8 @@ import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
 import Leaderboard from "./pages/Leaderboard";
+import SavedPosts from "./pages/SavedPosts";
+import Explore from "./pages/Explore";
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -77,8 +79,9 @@ const AppShell = () => {
             {/* Explore */}
             <Route
               path="/explore"
-              element={<PlaceholderPage title="Explore" />}
+              element={<Explore />}
             />
+
 
             {/* Post */}
             <Route path="/posts/:id" element={<PostDetail />} />
@@ -118,7 +121,7 @@ const AppShell = () => {
             {/* Saved */}
             <Route
               path="/saved"
-              element={<PlaceholderPage title="Saved Posts" />}
+              element={<SavedPosts />}
             />
           </Routes>
         </main>

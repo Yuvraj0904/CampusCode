@@ -37,3 +37,16 @@ export const getUserPosts = async (username) => {
   const response = await api.get(`/posts/user/${username}`);
   return response.data;
 };
+
+export const searchPosts = async (q) => {
+  const response = await api.get("/posts/search", {
+    params: { q },
+  });
+  return response.data;
+};
+
+export const getTrendingPosts = async () => {
+  const response = await api.get("/posts/trending");
+  return response.data;
+};
+

@@ -5,16 +5,38 @@ import { Search, UserRound, X } from "lucide-react";
 import { searchUsers } from "../../services/user.service";
 import Avatar from "./Avatar";
 
-const SearchBar = ({ placeholder = "Search posts, projects, users...", onSearch, className = "" }) => {
-  const [query, setQuery] = useState("");
+const SearchBar = ({
+  placeholder = "Search posts, projects, users...",
+  onSearch,
+  className = "",
+  value: externalValue,
+  onChange,
+}) => {
+  const [query, setQuery] = useState(
+    externalValue !== undefined ? externalValue : "",
+  );
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [userSearchError, setUserSearchError] = useState("");
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    if (externalValue !== undefined) {
+      setQuery(externalValue);
+    }
+  }, [externalValue]);
 
   useEffect(() => {
     const trimmed = query.trim();
+
+    // Cancel any previous in-flight user search request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
 
     if (trimmed.length < 2) {
       setUsers([]);
@@ -23,15 +45,21 @@ const SearchBar = ({ placeholder = "Search posts, projects, users...", onSearch,
       return;
     }
 
-    let active = true;
+    const currentRequestId = ++requestIdRef.current;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     const timeoutId = window.setTimeout(async () => {
       try {
         setLoadingUsers(true);
         setUserSearchError("");
 
-        const response = await searchUsers(trimmed);
+        const response = await searchUsers(trimmed, {
+          signal: controller.signal,
+        });
 
-        if (!active) return;
+        // Ensure this is still the active request
+        if (currentRequestId !== requestIdRef.current) return;
 
         if (response.success) {
           setUsers(response.users || []);
@@ -40,18 +68,34 @@ const SearchBar = ({ placeholder = "Search posts, projects, users...", onSearch,
           setUserSearchError(response.message || "Unable to search users.");
         }
       } catch (err) {
-        if (!active) return;
-        setUserSearchError(
-          err.response?.data?.message || "Unable to search users.",
-        );
+        if (currentRequestId !== requestIdRef.current) return;
+
+        // Ignore aborted / canceled requests
+        if (
+          err.name === "CanceledError" ||
+          err.code === "ERR_CANCELED" ||
+          err.name === "AbortError"
+        ) {
+          return;
+        }
+
+        if (err.response?.status === 429) {
+          setUserSearchError("Too many requests. Please try again later.");
+        } else {
+          setUserSearchError(
+            err.response?.data?.message || "Unable to search users.",
+          );
+        }
       } finally {
-        if (active) setLoadingUsers(false);
+        if (currentRequestId === requestIdRef.current) {
+          setLoadingUsers(false);
+        }
       }
-    }, 300);
+    }, 550);
 
     return () => {
-      active = false;
       window.clearTimeout(timeoutId);
+      controller.abort();
     };
   }, [query]);
 
@@ -76,10 +120,17 @@ const SearchBar = ({ placeholder = "Search posts, projects, users...", onSearch,
   };
 
   const handleClear = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    requestIdRef.current++;
     setQuery("");
     setUsers([]);
     setUserSearchError("");
+    setLoadingUsers(false);
     setOpen(false);
+    if (onChange) onChange("");
     if (onSearch) onSearch("");
   };
 
@@ -94,9 +145,12 @@ const SearchBar = ({ placeholder = "Search posts, projects, users...", onSearch,
         type="text"
         value={query}
         onChange={(e) => {
-          setQuery(e.target.value);
+          const nextVal = e.target.value;
+          setQuery(nextVal);
           setOpen(true);
+          if (onChange) onChange(nextVal);
         }}
+
         onFocus={() => {
           if (query.trim().length >= 2) setOpen(true);
         }}
