@@ -17,6 +17,7 @@ import EditProfile from "./pages/EditProfile";
 import Leaderboard from "./pages/Leaderboard";
 import SavedPosts from "./pages/SavedPosts";
 import Explore from "./pages/Explore";
+import AdminPanel from "./pages/AdminPanel";
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -168,7 +169,7 @@ const App = () => {
       <Route element={<AdminRoute />}>
         <Route
           path="/admin/dashboard"
-          element={<PlaceholderPage title="Admin Dashboard" />}
+          element={<AdminPanel />}
         />
       </Route>
 

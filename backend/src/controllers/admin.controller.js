@@ -148,3 +148,83 @@ export const toggleVerifyPost = asyncHandler(async (req, res) => {
     isVerified: post.isVerified,
   });
 });
+
+export const getAdminUsers = asyncHandler(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+  const search = req.query.search ? req.query.search.trim() : "";
+
+  const query = {};
+  if (search) {
+    query.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { username: { $regex: search, $options: "i" } },
+      { email: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [totalUsers, users] = await Promise.all([
+    User.countDocuments(query),
+    User.find(query)
+      .select(
+        "_id name username email avatar role isVerified isBanned points createdAt",
+      )
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
+  const hasNextPage = page < totalPages;
+
+  return res.status(200).json({
+    success: true,
+    users,
+    currentPage: page,
+    totalPages,
+    totalUsers,
+    hasNextPage,
+  });
+});
+
+export const getAdminPosts = asyncHandler(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+  const search = req.query.search ? req.query.search.trim() : "";
+
+  const query = {};
+  if (search) {
+    query.$or = [
+      { title: { $regex: search, $options: "i" } },
+      { content: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [totalPosts, posts] = await Promise.all([
+    Post.countDocuments(query),
+    Post.find(query)
+      .select(
+        "_id title content postType author images likes commentsCount views isPinned isVerified createdAt",
+      )
+      .populate("author", "name username avatar")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalPosts / limit));
+  const hasNextPage = page < totalPages;
+
+  return res.status(200).json({
+    success: true,
+    posts,
+    currentPage: page,
+    totalPages,
+    totalPosts,
+    hasNextPage,
+  });
+});

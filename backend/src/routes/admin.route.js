@@ -13,11 +13,15 @@ import {
   toggleBanUser,
   togglePinPost,
   toggleVerifyPost,
+  getAdminUsers,
+  getAdminPosts,
 } from "../controllers/admin.controller.js";
 
 const router = express.Router();
 
 router.get("/dashboard", protectRoute, adminMiddleware, getDashboardStats);
+router.get("/users", protectRoute, adminMiddleware, getAdminUsers);
+router.get("/posts", protectRoute, adminMiddleware, getAdminPosts);
 
 router.delete(
   "/posts/:postId",
