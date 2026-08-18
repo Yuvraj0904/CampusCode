@@ -1,4 +1,5 @@
 import User from "../models/user.models.js";
+import Post from "../models/post.model.js";
 import getRank from "../utils/getRank.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
@@ -57,5 +58,32 @@ export const getLeaderboard = asyncHandler(async (req, res) => {
     success: true,
     count: rankedUsers.length,
     leaderboard: rankedUsers,
+  });
+});
+
+export const getMyRank = asyncHandler(async (req, res) => {
+  const higherPointsCount = await User.countDocuments({
+    points: { $gt: req.user.points || 0 },
+  });
+  const position = higherPointsCount + 1;
+
+  const totalPosts = await Post.countDocuments({ author: req.user._id });
+  const totalFollowers = Array.isArray(req.user.followers)
+    ? req.user.followers.length
+    : 0;
+
+  return res.status(200).json({
+    success: true,
+    position,
+    user: {
+      _id: req.user._id,
+      name: req.user.name,
+      username: req.user.username,
+      avatar: req.user.avatar,
+      points: req.user.points || 0,
+      totalPosts,
+      totalFollowers,
+      rankTitle: getRank(req.user.points || 0),
+    },
   });
 });

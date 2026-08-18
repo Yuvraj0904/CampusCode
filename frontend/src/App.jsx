@@ -14,6 +14,7 @@ import AdminRoute from "./routes/AdminRoute";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
+import Leaderboard from "./pages/Leaderboard";
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -111,7 +112,7 @@ const AppShell = () => {
             {/* Leaderboard */}
             <Route
               path="/leaderboard"
-              element={<PlaceholderPage title="Leaderboard" />}
+              element={<Leaderboard />}
             />
 
             {/* Saved */}
