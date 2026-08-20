@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   Award,
@@ -44,6 +44,13 @@ const Profile = () => {
   const [followError, setFollowError] = useState("");
   const [openList, setOpenList] = useState(null);
 
+  // Refs for AbortControllers so cleanup can cancel in-flight requests
+  const profileAbortRef = useRef(null);
+  const postsAbortRef = useRef(null);
+  // Monotonic counters to detect stale responses
+  const profileFetchId = useRef(0);
+  const postsFetchId = useRef(0);
+
   const isOwnProfile =
     authUser?.username && profile?.username && authUser.username === profile.username;
 
@@ -55,52 +62,134 @@ const Profile = () => {
     );
   }, [authUser?._id, profile?.followers]);
 
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await getUserProfile(username);
-
-      if (response.success) {
-        setProfile(response.user);
-      } else {
-        setError(response.message || "Unable to load this profile.");
+  // ── fetchProfile ──────────────────────────────────────────────────────────
+  // Defined with useCallback so the Retry button can call it imperatively.
+  // Each call creates its own AbortController and checks a fetch-id to discard
+  // stale responses if a newer call has already started.
+  const fetchProfile = useCallback(
+    async () => {
+      // Cancel any previous in-flight profile request
+      if (profileAbortRef.current) {
+        profileAbortRef.current.abort();
       }
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to load this profile. Please try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+      const controller = new AbortController();
+      profileAbortRef.current = controller;
 
-  const fetchPosts = async () => {
-    try {
-      setPostsLoading(true);
-      setPostsError("");
+      const fetchId = ++profileFetchId.current;
 
-      const response = await getUserPosts(username);
+      try {
+        setLoading(true);
+        setError("");
 
-      if (response.success) {
-        setPosts(response.posts || []);
-      } else {
-        setPostsError(response.message || "Unable to load profile posts.");
+        const response = await getUserProfile(username);
+
+        // Discard if a newer fetch has started
+        if (fetchId !== profileFetchId.current) return;
+
+        if (response.success) {
+          setProfile(response.user);
+        } else {
+          setError(response.message || "Unable to load this profile.");
+        }
+      } catch (err) {
+        if (fetchId !== profileFetchId.current) return;
+
+        // Silently ignore aborted/cancelled requests
+        if (
+          err.name === "CanceledError" ||
+          err.code === "ERR_CANCELED" ||
+          err.name === "AbortError"
+        ) {
+          return;
+        }
+
+        if (err.response?.status === 429) {
+          setError("Too many requests. Please try again later.");
+        } else {
+          setError(
+            err.response?.data?.message || "Unable to load this profile. Please try again.",
+          );
+        }
+      } finally {
+        if (fetchId === profileFetchId.current) {
+          setLoading(false);
+        }
       }
-    } catch (err) {
-      setPostsError(
-        err.response?.data?.message || "Unable to load profile posts. Please try again.",
-      );
-    } finally {
-      setPostsLoading(false);
-    }
-  };
+    },
+    [username],
+  );
 
+  // ── fetchPosts ────────────────────────────────────────────────────────────
+  const fetchPosts = useCallback(
+    async () => {
+      if (postsAbortRef.current) {
+        postsAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      postsAbortRef.current = controller;
+
+      const fetchId = ++postsFetchId.current;
+
+      try {
+        setPostsLoading(true);
+        setPostsError("");
+
+        const response = await getUserPosts(username);
+
+        if (fetchId !== postsFetchId.current) return;
+
+        if (response.success) {
+          setPosts(response.posts || []);
+        } else {
+          setPostsError(response.message || "Unable to load profile posts.");
+        }
+      } catch (err) {
+        if (fetchId !== postsFetchId.current) return;
+
+        if (
+          err.name === "CanceledError" ||
+          err.code === "ERR_CANCELED" ||
+          err.name === "AbortError"
+        ) {
+          return;
+        }
+
+        if (err.response?.status === 429) {
+          setPostsError("Too many requests. Please try again later.");
+        } else {
+          setPostsError(
+            err.response?.data?.message || "Unable to load profile posts. Please try again.",
+          );
+        }
+      } finally {
+        if (fetchId === postsFetchId.current) {
+          setPostsLoading(false);
+        }
+      }
+    },
+    [username],
+  );
+
+  // ── Effect: fetch on username change ─────────────────────────────────────
+  // Runs only when `username` changes (or fetchProfile/fetchPosts change,
+  // which also only happens when username changes because of useCallback deps).
   useEffect(() => {
+    // Reset state when navigating between profiles
+    setProfile(null);
+    setPosts([]);
+    setError("");
+    setPostsError("");
+
     fetchProfile();
     fetchPosts();
-  }, [username]);
+
+    return () => {
+      // Abort any in-flight requests when username changes or component unmounts
+      if (profileAbortRef.current) profileAbortRef.current.abort();
+      if (postsAbortRef.current) postsAbortRef.current.abort();
+    };
+  }, [fetchProfile, fetchPosts]);
+
 
   const handleFollowToggle = async () => {
     if (!profile?._id || followLoading || isOwnProfile) return;

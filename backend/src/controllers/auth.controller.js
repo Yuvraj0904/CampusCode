@@ -115,8 +115,8 @@ export const isAuthenticated = asyncHandler(async (req, res) => {
 export const userLogout = asyncHandler(async (req, res) => {
   res.clearCookie("token", {
     httpOnly: true,
-    secure: false,
-    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   });
 
   return res.status(200).json({
@@ -136,12 +136,17 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     });
   }
 
+  // Generic success message — never reveal whether an email is registered
+  const genericMessage =
+    "If an account exists with this email, a password reset link has been sent.";
+
   const user = await User.findOne({ email });
 
+  // If user doesn't exist, return generic 200 — do NOT generate token or send email
   if (!user) {
-    return res.status(404).json({
-      success: false,
-      message: "User not found.",
+    return res.status(200).json({
+      success: true,
+      message: genericMessage,
     });
   }
 
@@ -160,7 +165,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: "Password reset email sent successfully.",
+    message: genericMessage,
   });
 });
 
@@ -259,3 +264,157 @@ export const verifyEmail = asyncHandler(async (req, res) => {
     message: "Email verified successfully.",
   });
 });
+
+// CHANGE PASSWORD (authenticated)
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  // Fetch user WITH password for comparison
+  const user = await User.findById(req.user._id).select("+password");
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: "User not found.",
+    });
+  }
+
+  const isMatch = await bcrypt.compare(currentPassword, user.password);
+
+  if (!isMatch) {
+    return res.status(401).json({
+      success: false,
+      message: "Current password is incorrect.",
+    });
+  }
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+
+  return res.status(200).json({
+    success: true,
+    message: "Password changed successfully.",
+  });
+});
+
+// DELETE ACCOUNT (authenticated, requires password)
+export const deleteAccount = asyncHandler(async (req, res) => {
+  const { password } = req.body;
+
+  // Import dependencies (scoped to avoid hoisting issues)
+  const { default: Post } = await import("../models/post.model.js");
+  const { default: Comment } = await import("../models/comment.model.js");
+  const { default: Notification } = await import(
+    "../models/notification.model.js"
+  );
+  const { default: PointHistory } = await import(
+    "../models/pointHistory.model.js"
+  );
+  const { default: cloudinary } = await import("../config/cloudinary.js");
+
+  // Fetch the user with password for verification
+  const user = await User.findById(req.user._id).select("+password");
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: "User not found.",
+    });
+  }
+
+  // Verify supplied password
+  const isMatch = await bcrypt.compare(password, user.password);
+
+  if (!isMatch) {
+    return res.status(401).json({
+      success: false,
+      message: "Incorrect password. Account deletion cancelled.",
+    });
+  }
+
+  // 1. Delete avatar from Cloudinary (if present and is a Cloudinary URL)
+  if (user.avatar && user.avatar.includes("cloudinary")) {
+    try {
+      // Extract public_id from URL: .../upload/v123456/<public_id>.ext
+      const parts = user.avatar.split("/");
+      const uploadIdx = parts.indexOf("upload");
+      if (uploadIdx !== -1 && parts.length > uploadIdx + 2) {
+        // skip the version segment (vXXXX) if present
+        let publicIdWithExt = parts.slice(uploadIdx + 2).join("/");
+        // handle version prefix (vXXX/)
+        if (/^v\d+$/.test(parts[uploadIdx + 1])) {
+          publicIdWithExt = parts.slice(uploadIdx + 2).join("/");
+        }
+        const publicId = publicIdWithExt.replace(/\.[^/.]+$/, "");
+        await cloudinary.uploader.destroy(publicId);
+      }
+    } catch (_) {
+      // Non-fatal: continue with deletion even if avatar removal fails
+    }
+  }
+
+  // 2. Get all posts authored by this user
+  const userPosts = await Post.find({ author: user._id });
+
+  for (const post of userPosts) {
+    // Delete post images from Cloudinary
+    if (post.images && post.images.length > 0) {
+      for (const image of post.images) {
+        try {
+          await cloudinary.uploader.destroy(image.public_id);
+        } catch (_) {
+          // Non-fatal
+        }
+      }
+    }
+    // Delete comments on this post
+    await Comment.deleteMany({ post: post._id });
+    // Delete notifications for this post
+    await Notification.deleteMany({ post: post._id });
+    // Delete point history for this post
+    await PointHistory.deleteMany({
+      referenceId: post._id,
+      referenceModel: "Post",
+    });
+  }
+
+  // 3. Delete all posts by this user
+  await Post.deleteMany({ author: user._id });
+
+  // 4. Delete comments authored by the user on other posts
+  await Comment.deleteMany({ user: user._id });
+
+  // 5. Delete notifications sent by or to this user
+  await Notification.deleteMany({
+    $or: [{ recipient: user._id }, { sender: user._id }],
+  });
+
+  // 6. Delete user's point history
+  await PointHistory.deleteMany({ user: user._id });
+
+  // 7. Remove user from other users' followers/following arrays
+  await User.updateMany(
+    { followers: user._id },
+    { $pull: { followers: user._id } },
+  );
+  await User.updateMany(
+    { following: user._id },
+    { $pull: { following: user._id } },
+  );
+
+  // 8. Delete the user
+  await User.findByIdAndDelete(user._id);
+
+  // Clear the auth cookie
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "Account deleted successfully.",
+  });
+});
+

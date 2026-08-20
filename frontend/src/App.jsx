@@ -7,6 +7,9 @@ import Header from "./components/common/Header";
 import RightSidebar from "./components/common/RightSidebar";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import VerifyEmail from "./pages/VerifyEmail";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Feed from "./pages/Feed";
 import PostDetail from "./pages/PostDetail";
@@ -18,6 +21,7 @@ import Leaderboard from "./pages/Leaderboard";
 import SavedPosts from "./pages/SavedPosts";
 import Explore from "./pages/Explore";
 import AdminPanel from "./pages/AdminPanel";
+import Settings from "./pages/Settings";
 const PlaceholderPage = ({ title }) => {
   return (
     <div className="flex min-h-[70vh] items-center justify-center">
@@ -104,7 +108,7 @@ const AppShell = () => {
             {/* Settings */}
             <Route
               path="/settings"
-              element={<PlaceholderPage title="Settings" />}
+              element={<Settings />}
             />
 
             {/* Notifications */}
@@ -143,20 +147,11 @@ const App = () => {
 
       <Route path="/register" element={<Register />} />
 
-      <Route
-        path="/forgot-password"
-        element={<PlaceholderPage title="Forgot Password" />}
-      />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
-      <Route
-        path="/reset-password/:token"
-        element={<PlaceholderPage title="Reset Password" />}
-      />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-      <Route
-        path="/verify-email/:token"
-        element={<PlaceholderPage title="Verify Email" />}
-      />
+      <Route path="/verify-email/:token" element={<VerifyEmail />} />
 
       {/* ================= PROTECTED ================= */}
 

@@ -5,6 +5,8 @@ import {
   loginValidator,
   forgotPasswordValidator,
   resetPasswordValidator,
+  changePasswordValidator,
+  deleteAccountValidator,
 } from "../validators/auth.validator.js";
 import validate from "../middleware/validation.middleware.js";
 import {
@@ -16,6 +18,8 @@ import {
   resetPassword,
   sendVerificationEmail,
   verifyEmail,
+  changePassword,
+  deleteAccount,
 } from "../controllers/auth.controller.js";
 import protectRoute from "../middleware/userAuth.middleware.js";
 const router = express.Router();
@@ -44,4 +48,22 @@ router.post("/send-verification-email", protectRoute, sendVerificationEmail);
 router.get("/verify-email/:token", verifyEmail);
 
 router.get("/is-auth", protectRoute, isAuthenticated);
+
+router.put(
+  "/change-password",
+  protectRoute,
+  changePasswordValidator,
+  validate,
+  changePassword,
+);
+
+router.delete(
+  "/account",
+  protectRoute,
+  deleteAccountValidator,
+  validate,
+  deleteAccount,
+);
+
 export default router;
+

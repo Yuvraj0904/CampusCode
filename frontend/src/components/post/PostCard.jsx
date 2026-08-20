@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
   Heart,
   MessageCircle,
   Bookmark,
-  MoreHorizontal,
   ExternalLink,
   Github,
   Youtube,
@@ -15,71 +14,123 @@ import {
 
 import Avatar from "../common/Avatar";
 import Badge from "../common/Badge";
+import PostMenu from "./PostMenu";
 import { likePost, savePost } from "../../services/post.service";
 
-const PostCard = ({ post, onPostUpdated }) => {
+const PostCard = ({ post: initialPost, onPostUpdated, onPostDeleted }) => {
   const { user } = useAuth();
+
+  const [currentPost, setCurrentPost] = useState(initialPost);
+  const [isDeleted, setIsDeleted] = useState(false);
+
+  useEffect(() => {
+    setCurrentPost(initialPost);
+  }, [initialPost]);
+
   const [liked, setLiked] = useState(
-    post.likes?.some((like) => {
+    currentPost?.likes?.some((like) => {
       const likeId = typeof like === "object" ? like._id : like;
       return likeId?.toString() === user?._id?.toString();
     }) || false,
   );
-  const [saved, setSaved] = useState(post.isSaved || false);
+  const [saved, setSaved] = useState(currentPost?.isSaved || false);
 
-  const [likesCount, setLikesCount] = useState(post.likes?.length || 0);
+  const [likesCount, setLikesCount] = useState(currentPost?.likes?.length || 0);
 
   const [savingLike, setSavingLike] = useState(false);
   const [savingPost, setSavingPost] = useState(false);
 
-  const author = post.author || {};
+  const author = currentPost?.author || {};
 
   const handleLike = async () => {
-    if (savingLike) return;
+    if (savingLike || !currentPost?._id || !user) return;
 
+    const previousLiked = liked;
+    const previousLikesCount = likesCount;
+    const nextLiked = !previousLiked;
+    const nextLikesCount = nextLiked
+      ? previousLikesCount + 1
+      : Math.max(0, previousLikesCount - 1);
+
+    // Optimistic UI update
+    setLiked(nextLiked);
+    setLikesCount(nextLikesCount);
     setSavingLike(true);
 
     try {
-      const response = await likePost(post._id);
+      const response = await likePost(currentPost._id);
 
       if (response.success) {
-        setLiked((prev) => !prev);
         setLikesCount(response.likes);
         if (onPostUpdated) {
-          onPostUpdated(post._id, { isLiked: !liked, likes: response.likes });
+          onPostUpdated(currentPost._id, {
+            isLiked: nextLiked,
+            likes: response.likes,
+          });
         }
+      } else {
+        // Rollback on unexpected failure
+        setLiked(previousLiked);
+        setLikesCount(previousLikesCount);
       }
     } catch (error) {
       console.error("Like post error:", error);
+      // Rollback on network/server error
+      setLiked(previousLiked);
+      setLikesCount(previousLikesCount);
     } finally {
       setSavingLike(false);
     }
   };
 
   const handleSave = async () => {
-    if (savingPost) return;
+    if (savingPost || !currentPost?._id || !user) return;
 
+    const previousSaved = saved;
+    const nextSaved = !previousSaved;
+
+    // Optimistic UI update
+    setSaved(nextSaved);
     setSavingPost(true);
 
     try {
-      const response = await savePost(post._id);
+      const response = await savePost(currentPost._id);
 
       if (response.success) {
-        const nextSaved = !saved;
-        setSaved(nextSaved);
         if (onPostUpdated) {
-          onPostUpdated(post._id, { isSaved: nextSaved });
+          onPostUpdated(currentPost._id, { isSaved: nextSaved });
         }
+      } else {
+        // Rollback on failure
+        setSaved(previousSaved);
       }
     } catch (error) {
       console.error("Save post error:", error);
+      // Rollback on network error
+      setSaved(previousSaved);
     } finally {
       setSavingPost(false);
     }
   };
 
-  const formattedDate = post.createdAt
-    ? new Date(post.createdAt).toLocaleDateString("en-IN", {
+  const handlePostEditSuccess = (updatedPost) => {
+    setCurrentPost((prev) => ({
+      ...prev,
+      ...updatedPost,
+    }));
+    onPostUpdated?.(currentPost._id, updatedPost);
+  };
+
+  const handlePostDeleteSuccess = (deletedPostId) => {
+    setIsDeleted(true);
+    onPostUpdated?.(deletedPostId, { isDeleted: true });
+    onPostDeleted?.(deletedPostId);
+  };
+
+  if (isDeleted || !currentPost) return null;
+
+  const formattedDate = currentPost.createdAt
+    ? new Date(currentPost.createdAt).toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -108,7 +159,7 @@ const PostCard = ({ post, onPostUpdated }) => {
                 {author.name || author.username}
               </Link>
 
-              {post.isVerified && (
+              {currentPost.isVerified && (
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
               )}
             </div>
@@ -126,36 +177,36 @@ const PostCard = ({ post, onPostUpdated }) => {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="rounded-lg p-2 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
-        >
-          <MoreHorizontal className="h-5 w-5" />
-        </button>
+        {/* Author / Post Options Dropdown */}
+        <PostMenu
+          post={currentPost}
+          onPostUpdated={handlePostEditSuccess}
+          onPostDeleted={handlePostDeleteSuccess}
+        />
       </div>
 
       {/* Post content */}
       <div className="px-5 py-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Badge variant="primary">{post.postType}</Badge>
+          <Badge variant="primary">{currentPost.postType}</Badge>
 
-          {post.isPinned && <Badge variant="tertiary">Pinned</Badge>}
+          {currentPost.isPinned && <Badge variant="tertiary">Pinned</Badge>}
         </div>
 
-        <Link to={`/posts/${post._id}`}>
+        <Link to={`/posts/${currentPost._id}`}>
           <h2 className="font-headline text-xl font-bold text-on-surface transition hover:text-primary">
-            {post.title}
+            {currentPost.title}
           </h2>
         </Link>
 
         <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-on-surface-variant">
-          {post.content}
+          {currentPost.content}
         </p>
 
         {/* Tags */}
-        {post.tags?.length > 0 && (
+        {currentPost.tags?.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
-            {post.tags.map((tag, index) => (
+            {currentPost.tags.map((tag, index) => (
               <Link
                 key={`${tag}-${index}`}
                 to={`/explore?tag=${encodeURIComponent(tag)}`}
@@ -169,25 +220,25 @@ const PostCard = ({ post, onPostUpdated }) => {
       </div>
 
       {/* Images */}
-      {post.images?.length > 0 && (
+      {currentPost.images?.length > 0 && (
         <div
           className={`grid gap-1 ${
-            post.images.length === 1 ? "grid-cols-1" : "grid-cols-2"
+            currentPost.images.length === 1 ? "grid-cols-1" : "grid-cols-2"
           }`}
         >
-          {post.images.slice(0, 5).map((image, index) => (
+          {currentPost.images.slice(0, 5).map((image, index) => (
             <Link
               key={image.public_id || index}
-              to={`/posts/${post._id}`}
+              to={`/posts/${currentPost._id}`}
               className={
-                post.images.length === 1
+                currentPost.images.length === 1
                   ? "block"
                   : "aspect-video overflow-hidden"
               }
             >
               <img
                 src={image.url}
-                alt={`${post.title} ${index + 1}`}
+                alt={`${currentPost.title} ${index + 1}`}
                 className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]"
               />
             </Link>
@@ -196,11 +247,11 @@ const PostCard = ({ post, onPostUpdated }) => {
       )}
 
       {/* Project links */}
-      {(post.githubLink || post.liveDemoLink || post.youtubeLink) && (
+      {(currentPost.githubLink || currentPost.liveDemoLink || currentPost.youtubeLink) && (
         <div className="flex flex-wrap gap-2 px-5 pt-4">
-          {post.githubLink && (
+          {currentPost.githubLink && (
             <a
-              href={post.githubLink}
+              href={currentPost.githubLink}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-lg border border-outline-variant/50 px-3 py-2 text-xs font-medium text-on-surface-variant transition hover:border-primary hover:text-primary"
@@ -211,9 +262,9 @@ const PostCard = ({ post, onPostUpdated }) => {
             </a>
           )}
 
-          {post.liveDemoLink && (
+          {currentPost.liveDemoLink && (
             <a
-              href={post.liveDemoLink}
+              href={currentPost.liveDemoLink}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-lg border border-outline-variant/50 px-3 py-2 text-xs font-medium text-on-surface-variant transition hover:border-primary hover:text-primary"
@@ -223,9 +274,9 @@ const PostCard = ({ post, onPostUpdated }) => {
             </a>
           )}
 
-          {post.youtubeLink && (
+          {currentPost.youtubeLink && (
             <a
-              href={post.youtubeLink}
+              href={currentPost.youtubeLink}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-lg border border-outline-variant/50 px-3 py-2 text-xs font-medium text-on-surface-variant transition hover:border-primary hover:text-primary"
@@ -254,16 +305,16 @@ const PostCard = ({ post, onPostUpdated }) => {
         </button>
 
         <Link
-          to={`/posts/${post._id}`}
+          to={`/posts/${currentPost._id}`}
           className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-on-surface-variant transition hover:bg-surface-container-high hover:text-primary"
         >
           <MessageCircle className="h-4 w-4" />
-          {post.commentsCount || 0}
+          {currentPost.commentsCount || 0}
         </Link>
 
         <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-on-surface-variant">
           <Eye className="h-4 w-4" />
-          {post.views || 0}
+          {currentPost.views || 0}
         </div>
 
         <button

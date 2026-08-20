@@ -17,6 +17,7 @@ import Avatar from "../components/common/Avatar";
 import Badge from "../components/common/Badge";
 import Loading from "../components/common/Loading";
 import CommentList from "../components/comment/CommentList";
+import PostMenu from "../components/post/PostMenu";
 
 const PostDetail = () => {
   const { id } = useParams();
@@ -71,37 +72,59 @@ const PostDetail = () => {
   }, [id]);
 
   const handleLike = async () => {
-    if (savingLike || !post) return;
+    if (savingLike || !post?._id || !user) return;
 
+    const prevLiked = liked;
+    const prevLikesCount = likesCount;
+    const nextLiked = !prevLiked;
+    const nextLikesCount = nextLiked
+      ? prevLikesCount + 1
+      : Math.max(0, prevLikesCount - 1);
+
+    // Optimistic UI update
+    setLiked(nextLiked);
+    setLikesCount(nextLikesCount);
     setSavingLike(true);
 
     try {
       const response = await likePost(post._id);
 
       if (response.success) {
-        setLiked((prev) => !prev);
         setLikesCount(response.likes);
+      } else {
+        // Rollback
+        setLiked(prevLiked);
+        setLikesCount(prevLikesCount);
       }
     } catch (err) {
       console.error("Like post error:", err);
+      // Rollback
+      setLiked(prevLiked);
+      setLikesCount(prevLikesCount);
     } finally {
       setSavingLike(false);
     }
   };
 
   const handleSave = async () => {
-    if (savingPost || !post) return;
+    if (savingPost || !post?._id || !user) return;
 
+    const prevSaved = saved;
+    const nextSaved = !prevSaved;
+
+    // Optimistic UI update
+    setSaved(nextSaved);
     setSavingPost(true);
 
     try {
       const response = await savePost(post._id);
 
-      if (response.success) {
-        setSaved((prev) => !prev);
+      if (!response.success) {
+        setSaved(prevSaved);
       }
     } catch (err) {
       console.error("Save post error:", err);
+      setSaved(prevSaved);
     } finally {
       setSavingPost(false);
     }
@@ -109,6 +132,17 @@ const PostDetail = () => {
 
   const handleCommentCountChange = (delta) => {
     setCommentsCount((prev) => Math.max(0, prev + delta));
+  };
+
+  const handlePostUpdated = (updatedPost) => {
+    setPost((prev) => ({
+      ...prev,
+      ...updatedPost,
+    }));
+  };
+
+  const handlePostDeleted = () => {
+    navigate("/feed", { replace: true });
   };
 
   if (loading) {
@@ -202,6 +236,13 @@ const PostDetail = () => {
               </div>
             </div>
           </div>
+
+          {/* Author / Post Options Dropdown */}
+          <PostMenu
+            post={post}
+            onPostUpdated={handlePostUpdated}
+            onPostDeleted={handlePostDeleted}
+          />
         </div>
 
         {/* Post content */}

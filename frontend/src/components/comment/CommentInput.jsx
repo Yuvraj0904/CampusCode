@@ -1,10 +1,13 @@
 import React, { useState } from "react";
 import { Send } from "lucide-react";
 
+import { useAuth } from "../../context/AuthContext";
+import Avatar from "../common/Avatar";
 import Button from "../common/Button";
 import { createComment } from "../../services/comment.service";
 
 const CommentInput = ({ postId, onCommentCreated }) => {
+  const { user } = useAuth();
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -15,6 +18,11 @@ const CommentInput = ({ postId, onCommentCreated }) => {
     const trimmed = content.trim();
     if (!trimmed) {
       setError("Comment cannot be empty.");
+      return;
+    }
+
+    if (!user) {
+      setError("You must be logged in to post a comment.");
       return;
     }
 
@@ -41,33 +49,49 @@ const CommentInput = ({ postId, onCommentCreated }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <textarea
-        value={content}
-        onChange={(event) => {
-          setContent(event.target.value);
-          if (error) setError("");
-        }}
-        placeholder="Write a comment..."
-        rows={3}
-        disabled={loading}
-        className="w-full resize-none rounded-xl border border-outline-variant/60 bg-surface-container-high px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/50 transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
-      />
+      <div className="flex gap-3">
+        {user && (
+          <div className="shrink-0 hidden sm:block">
+            <Avatar src={user.avatar} alt={user.name || user.username} size="sm" />
+          </div>
+        )}
+        <div className="flex-1 space-y-2">
+          <textarea
+            value={content}
+            onChange={(event) => {
+              setContent(event.target.value);
+              if (error) setError("");
+            }}
+            placeholder="Write a comment or share feedback..."
+            rows={3}
+            disabled={loading}
+            maxLength={500}
+            className="w-full resize-none rounded-xl border border-outline-variant/60 bg-surface-container-high px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant/50 transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+          />
 
-      {error && (
-        <p className="text-xs text-error">{error}</p>
-      )}
+          <div className="flex items-center justify-between">
+            <div>
+              {error ? (
+                <p className="text-xs text-error">{error}</p>
+              ) : (
+                <span className="text-[11px] text-on-surface-variant/70">
+                  {content.length}/500
+                </span>
+              )}
+            </div>
 
-      <div className="flex justify-end">
-        <Button
-          type="submit"
-          size="sm"
-          icon={Send}
-          iconPosition="right"
-          loading={loading}
-          disabled={!content.trim()}
-        >
-          Post Comment
-        </Button>
+            <Button
+              type="submit"
+              size="sm"
+              icon={Send}
+              iconPosition="right"
+              loading={loading}
+              disabled={!content.trim() || loading}
+            >
+              Post Comment
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
   );

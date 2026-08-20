@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -13,13 +13,17 @@ const CommentList = ({ postId, onCommentCountChange }) => {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const fetchRequestId = useRef(0);
 
   const fetchComments = useCallback(async () => {
+    const currentId = ++fetchRequestId.current;
     try {
       setLoading(true);
       setError("");
 
       const response = await getCommentsByPost(postId);
+
+      if (currentId !== fetchRequestId.current) return;
 
       if (response.success) {
         setComments(response.comments || []);
@@ -27,16 +31,23 @@ const CommentList = ({ postId, onCommentCountChange }) => {
         setError(response.message || "Unable to load comments.");
       }
     } catch (err) {
+      if (currentId !== fetchRequestId.current) return;
+
       setError(
         err.response?.data?.message || "Unable to load comments. Please try again.",
       );
     } finally {
-      setLoading(false);
+      if (currentId === fetchRequestId.current) {
+        setLoading(false);
+      }
     }
   }, [postId]);
 
   useEffect(() => {
     fetchComments();
+    return () => {
+      fetchRequestId.current++;
+    };
   }, [fetchComments]);
 
   const handleCommentCreated = (comment) => {
