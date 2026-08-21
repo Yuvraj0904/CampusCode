@@ -41,6 +41,7 @@ const postSchema = new mongoose.Schema(
         "Achievement",
         "Hackathon",
         "Question",
+        "Discussion",
       ],
       required: true,
     },
@@ -101,11 +102,6 @@ const postSchema = new mongoose.Schema(
     },
 
     // Admin
-    isPinned: {
-      type: Boolean,
-      default: false,
-    },
-
     isEdited: {
       type: Boolean,
       default: false,
