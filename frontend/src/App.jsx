@@ -22,21 +22,7 @@ import SavedPosts from "./pages/SavedPosts";
 import Explore from "./pages/Explore";
 import AdminPanel from "./pages/AdminPanel";
 import Settings from "./pages/Settings";
-const PlaceholderPage = ({ title }) => {
-  return (
-    <div className="flex min-h-[70vh] items-center justify-center">
-      <div className="text-center">
-        <h1 className="font-headline text-3xl font-bold text-on-surface">
-          {title}
-        </h1>
 
-        <p className="mt-2 text-sm text-on-surface-variant">
-          This page will be implemented next.
-        </p>
-      </div>
-    </div>
-  );
-};
 
 const AppShell = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

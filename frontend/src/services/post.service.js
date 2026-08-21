@@ -1,7 +1,7 @@
 import api from "./api";
 
-export const getFeedPosts = async () => {
-  const response = await api.get("/posts/feed");
+export const getFeedPosts = async (page = 1, limit = 20) => {
+  const response = await api.get("/posts/feed", { params: { page, limit } });
   return response.data;
 };
 
@@ -59,4 +59,3 @@ export const deletePost = async (postId) => {
   const response = await api.delete(`/posts/${postId}`);
   return response.data;
 };
-

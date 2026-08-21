@@ -499,9 +499,9 @@ export const getUserPosts = asyncHandler(async (req, res) => {
 });
 
 export const getFeedPosts = asyncHandler(async (req, res) => {
- const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
 
- 
   const user = await User.findById(req.user._id).select("following savedPosts");
 
   const followingIds = user?.following || [];
@@ -515,9 +515,6 @@ export const getFeedPosts = asyncHandler(async (req, res) => {
   // Calculate total pages
   const totalPages = Math.max(1, Math.ceil(totalPosts / limit));
 
-  // Pick a random page every time the feed is requested
-  const page = Math.floor(Math.random() * totalPages) + 1;
-
   const skip = (page - 1) * limit;
 
   const posts = await Post.find({})
@@ -526,21 +523,21 @@ export const getFeedPosts = asyncHandler(async (req, res) => {
     .skip(skip)
     .limit(limit);
 
-    const savedPostIds = new Set(
-      (user?.savedPosts || []).map((id) => id.toString()),
-    );
+  const savedPostIds = new Set(
+    (user?.savedPosts || []).map((id) => id.toString()),
+  );
 
-    const postsWithSaveStatus = posts.map((post) => {
-      const postObject = post.toObject();
+  const postsWithSaveStatus = posts.map((post) => {
+    const postObject = post.toObject();
+    postObject.isSaved = savedPostIds.has(post._id.toString());
+    return postObject;
+  });
 
-      postObject.isSaved = savedPostIds.has(post._id.toString());
-
-      return postObject;
-    });
   return res.status(200).json({
     success: true,
     currentPage: page,
     totalPages,
+    hasNextPage: page < totalPages,
     limit,
     totalPosts,
     posts: postsWithSaveStatus,
