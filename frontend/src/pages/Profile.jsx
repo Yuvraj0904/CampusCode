@@ -27,6 +27,7 @@ import EmptyState from "../components/common/EmptyState";
 import Loading from "../components/common/Loading";
 import PostCard from "../components/post/PostCard";
 import FollowList from "../components/profile/FollowList";
+import ActivityFeed from "../components/profile/ActivityFeed";
 
 const getId = (value) => (typeof value === "object" ? value?._id : value);
 
@@ -417,7 +418,7 @@ const Profile = () => {
           </section>
         </aside>
 
-        <section className="min-w-0">
+        <section className="min-w-0 space-y-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <p className="font-code text-[10px] uppercase tracking-[0.2em] text-primary">
@@ -456,6 +457,10 @@ const Profile = () => {
                 <PostCard key={post._id} post={post} />
               ))}
             </div>
+          )}
+          {/* Activity & Points — only visible on the authenticated user's own profile */}
+          {isOwnProfile && (
+            <ActivityFeed totalPoints={profile.points ?? 0} />
           )}
         </section>
       </div>
